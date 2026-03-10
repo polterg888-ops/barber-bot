@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Мои записи</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 600px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 20px;
+            padding: 30px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+        }
+        
+        h1 {
+            color: #333;
+            margin-bottom: 30px;
+            text-align: center;
+        }
+        
+        .appointment-card {
+            border: 2px solid #e0e0e0;
+            border-radius: 10px;
+            padding: 20px;
+            margin-bottom: 15px;
+            transition: transform 0.3s;
+        }
+        
+        .appointment-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+        }
+        
+        .appointment-card h3 {
+            color: #333;
+            margin-bottom: 10px;
+            font-size: 18px;
+        }
+        
+        .appointment-card p {
+            color: #666;
+            margin: 5px 0;
+            font-size: 14px;
+        }
+        
+        .appointment-card .price {
+            font-size: 18px;
+            font-weight: bold;
+            color: #667eea;
+            margin-top: 10px;
+        }
+        
+        .status {
+            display: inline-block;
+            padding: 5px 10px;
+            border-radius: 5px;
+            font-size: 12px;
+            font-weight: bold;
+            margin-top: 10px;
+        }
+        
+        .status.pending {
+            background: #fff3cd;
+            color: #856404;
+        }
+        
+        .status.confirmed {
+            background: #d4edda;
+            color: #155724;
+        }
+        
+        .status.cancelled {
+            background: #f8d7da;
+            color: #721c24;
+        }
+        
+        .status.completed {
+            background: #cce5ff;
+            color: #004085;
+        }
+        
+        .cancel-btn {
+            background: #dc3545;
+            color: white;
+            border: none;
+            padding: 8px 16px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 14px;
+            margin-top: 10px;
+            transition: background 0.3s;
+        }
+        
+        .cancel-btn:hover {
+            background: #c82333;
+        }
+        
+        .cancel-btn:disabled {
+            background: #6c757d;
+            cursor: not-allowed;
+        }
+        
+        .empty-state {
+            text-align: center;
+            padding: 40px 20px;
+            color: #999;
+        }
+        
+        .empty-state p {
+            margin-bottom: 20px;
+            font-size: 16px;
+        }
+        
+        .back-btn {
+            display: inline-block;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            text-decoration: none;
+            padding: 10px 20px;
+            border-radius: 5px;
+            margin-top: 20px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Мои записи</h1>
+        <div id="appointmentsList"></div>
+        <div style="text-align: center;">
+            <a href="/" class="back-btn">← Назад к записи</a>
+        </div>
+    </div>
+
+    <script>
+        let tg = window.Telegram.WebApp;
+        tg.expand();
+        
+        const telegram_id = tg.initDataUnsafe.user?.id;
+        
+        if (!telegram_id) {
+            alert('Пожалуйста, откройте это приложение через Telegram');
+        } else {
+            loadAppointments();
+        }
+        
+        function loadAppointments() {
+            fetch('/api/user-appointments', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({telegram_id: telegram_id})
+            })
+            .then(response => response.json())
+            .then(appointments => {
+                const list = document.getElementById('appointmentsList');
+                
+                if (appointments.length === 0) {
+                    list.innerHTML = `
+                        <div class="empty-state">
+                            <p>У вас пока нет записей</p>
+                            <p>👆 Нажмите "Назад к записи", чтобы записаться</p>
+                        </div>
+                    `;
+                    return;
+                }
+                
+                // Сортируем по дате (сначала ближайшие)
+                appointments.sort((a, b) => {
+                    const dateA = new Date(a.date.split('.').reverse().join('-') + 'T' + a.time);
+                    const dateB = new Date(b.date.split('.').reverse().join('-') + 'T' + b.time);
+                    return dateA - dateB;
+                });
+                
+                list.innerHTML = appointments.map(apt => {
+                    const canCancel = apt.status !== 'cancelled' && apt.status !== 'completed';
+                    const appointmentDate = new Date(apt.date.split('.').reverse().join('-') + 'T' + apt.time);
+                    const now = new Date();
+                    const isPast = appointmentDate < now;
+                    
+                    return `
+                        <div class="appointment-card">
+                            <h3>${apt.service}</h3>
+                            <p><strong>Мастер:</strong> ${apt.barber}</p>
+                            <p><strong>Дата:</strong> ${apt.date}</p>
+                            <p><strong>Время:</strong> ${apt.time}</p>
+                            <p class="price">${apt.price} ₽</p>
+                            <p><span class="status ${apt.status}">${getStatusText(apt.status)}</span></p>
+                            ${canCancel && !isPast ? 
+                                `<button class="cancel-btn" onclick="cancelAppointment(${apt.id})">Отменить запись</button>` : 
+                                (isPast && apt.status !== 'cancelled' ? '<p style="color: #999; font-size: 12px; margin-top: 10px;">✗ Запись прошла</p>' : '')}
+                        </div>
+                    `;
+                }).join('');
+            });
+        }
+        
+        function getStatusText(status) {
+            const statuses = {
+                'pending': 'Ожидает подтверждения',
+                'confirmed': 'Подтверждено',
+                'cancelled': 'Отменено',
+                'completed': 'Выполнено'
+            };
+            return statuses[status] || status;
+        }
+        
+        function cancelAppointment(appointmentId) {
+            if (confirm('Вы уверены, что хотите отменить запись?')) {
+                fetch('/api/cancel-appointment', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({appointment_id: appointmentId})
+                })
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success) {
+                        alert('Запись отменена');
+                        loadAppointments();
+                    } else {
+                        alert('Ошибка при отмене записи');
+                    }
+                });
+            }
+        }
+    </script>
+    <script src="https://telegram.org/js/telegram-web-app.js"></script>
+</body>
+</html>

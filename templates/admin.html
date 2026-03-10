@@ -1,0 +1,610 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Админ-панель</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 20px;
+            padding: 30px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+        }
+        
+        h1 {
+            color: #333;
+            margin-bottom: 30px;
+            text-align: center;
+        }
+        
+        .tabs {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 30px;
+            flex-wrap: wrap;
+        }
+        
+        .tab {
+            padding: 10px 20px;
+            background: #f5f5f5;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 14px;
+            transition: all 0.3s;
+        }
+        
+        .tab.active {
+            background: #667eea;
+            color: white;
+        }
+        
+        .tab-content {
+            display: none;
+        }
+        
+        .tab-content.active {
+            display: block;
+        }
+        
+        .form-group {
+            margin-bottom: 20px;
+        }
+        
+        label {
+            display: block;
+            margin-bottom: 8px;
+            color: #555;
+            font-weight: 500;
+        }
+        
+        input, select, textarea {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #e0e0e0;
+            border-radius: 10px;
+            font-size: 16px;
+        }
+        
+        button {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 10px;
+            font-size: 16px;
+            cursor: pointer;
+            transition: transform 0.3s;
+        }
+        
+        button:hover {
+            transform: translateY(-2px);
+        }
+        
+        .card {
+            border: 2px solid #e0e0e0;
+            border-radius: 10px;
+            padding: 15px;
+            margin-bottom: 10px;
+        }
+        
+        .card h3 {
+            color: #333;
+            margin-bottom: 5px;
+        }
+        
+        .card p {
+            color: #666;
+        }
+        
+        .schedule-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+            gap: 15px;
+            margin-top: 20px;
+        }
+        
+        .schedule-item {
+            border: 2px solid #e0e0e0;
+            border-radius: 10px;
+            padding: 15px;
+        }
+        
+        .schedule-item h4 {
+            margin-bottom: 10px;
+            color: #333;
+        }
+        
+        .schedule-item input[type="time"] {
+            width: 100%;
+            margin-bottom: 5px;
+        }
+        
+        .schedule-item label {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            font-weight: normal;
+        }
+        
+        .appointment-card {
+            border: 2px solid #e0e0e0;
+            border-radius: 10px;
+            padding: 15px;
+            margin-bottom: 10px;
+        }
+        
+        .appointment-card h3 {
+            color: #333;
+            margin-bottom: 5px;
+        }
+        
+        .appointment-card p {
+            color: #666;
+            margin: 3px 0;
+        }
+        
+        .status {
+            display: inline-block;
+            padding: 3px 8px;
+            border-radius: 3px;
+            font-size: 12px;
+            font-weight: bold;
+        }
+        
+        .status.pending {
+            background: #fff3cd;
+            color: #856404;
+        }
+        
+        .status.confirmed {
+            background: #d4edda;
+            color: #155724;
+        }
+        
+        .status.cancelled {
+            background: #f8d7da;
+            color: #721c24;
+        }
+        
+        .filter-group {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+        }
+        
+        .filter-group select, .filter-group input {
+            flex: 1;
+            min-width: 200px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Админ-панель</h1>
+        
+        <div class="tabs">
+            <button class="tab active" onclick="showTab('appointments')">Записи</button>
+            <button class="tab" onclick="showTab('barbers')">Мастера</button>
+            <button class="tab" onclick="showTab('services')">Услуги</button>
+            <button class="tab" onclick="showTab('schedule')">Расписание</button>
+            <button class="tab" onclick="showTab('stats')">Статистика</button>
+        </div>
+        
+        <!-- Вкладка Записи -->
+        <div id="tab-appointments" class="tab-content active">
+            <h2>Все записи</h2>
+            <div class="filter-group">
+                <select id="statusFilter" onchange="filterAppointments()">
+                    <option value="all">Все статусы</option>
+                    <option value="pending">Ожидает подтверждения</option>
+                    <option value="confirmed">Подтверждено</option>
+                    <option value="cancelled">Отменено</option>
+                    <option value="completed">Выполнено</option>
+                </select>
+                <input type="date" id="dateFilter" onchange="filterAppointments()">
+                <select id="barberFilter" onchange="filterAppointments()">
+                    <option value="all">Все мастера</option>
+                </select>
+                <button onclick="loadAppointments()">Применить</button>
+            </div>
+            <div id="appointmentsList"></div>
+        </div>
+        
+        <!-- Вкладка Мастера -->
+        <div id="tab-barbers" class="tab-content">
+            <h2>Управление мастерами</h2>
+            
+            <h3>Добавить мастера</h3>
+            <div class="form-group">
+                <label>Имя мастера:</label>
+                <input type="text" id="barberName" placeholder="Иванов Иван">
+            </div>
+            <div class="form-group">
+                <label>Фото (URL):</label>
+                <input type="url" id="barberPhoto" placeholder="https://example.com/photo.jpg">
+            </div>
+            <div class="form-group">
+                <label>Описание:</label>
+                <textarea id="barberDescription" rows="3" placeholder="Опыт работы, специализация..."></textarea>
+            </div>
+            <button onclick="addBarber()">Добавить мастера</button>
+            
+            <h3 style="margin-top: 30px;">Список мастеров</h3>
+            <div id="barbersList"></div>
+        </div>
+        
+        <!-- Вкладка Услуги -->
+        <div id="tab-services" class="tab-content">
+            <h2>Управление услугами</h2>
+            
+            <h3>Добавить услугу</h3>
+            <div class="form-group">
+                <label>Название услуги:</label>
+                <input type="text" id="serviceName" placeholder="Мужская стрижка">
+            </div>
+            <div class="form-group">
+                <label>Цена (руб):</label>
+                <input type="number" id="servicePrice" placeholder="1000">
+            </div>
+            <div class="form-group">
+                <label>Длительность (минут):</label>
+                <input type="number" id="serviceDuration" placeholder="60">
+            </div>
+            <div class="form-group">
+                <label>Описание:</label>
+                <textarea id="serviceDescription" rows="3" placeholder="Описание услуги..."></textarea>
+            </div>
+            <button onclick="addService()">Добавить услугу</button>
+            
+            <h3 style="margin-top: 30px;">Список услуг</h3>
+            <div id="servicesList"></div>
+        </div>
+        
+        <!-- Вкладка Расписание -->
+        <div id="tab-schedule" class="tab-content">
+            <h2>Управление расписанием</h2>
+            
+            <div class="form-group">
+                <label>Выберите мастера:</label>
+                <select id="scheduleBarber" onchange="loadSchedule()">
+                    <option value="">Выберите мастера</option>
+                </select>
+            </div>
+            
+            <div id="scheduleEditor"></div>
+            <button onclick="saveSchedule()" style="margin-top: 20px;">Сохранить расписание</button>
+        </div>
+        
+        <!-- Вкладка Статистика -->
+        <div id="tab-stats" class="tab-content">
+            <h2>Статистика</h2>
+            <div id="statsContent"></div>
+        </div>
+    </div>
+
+    <script>
+        let tg = window.Telegram.WebApp;
+        tg.expand();
+        
+        function showTab(tabName) {
+            document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+            document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+            
+            event.currentTarget.classList.add('active');
+            document.getElementById(`tab-${tabName}`).classList.add('active');
+            
+            if (tabName === 'appointments') loadAppointments();
+            if (tabName === 'barbers') loadBarbers();
+            if (tabName === 'services') loadServices();
+            if (tabName === 'schedule') loadBarbersForSchedule();
+            if (tabName === 'stats') loadStats();
+        }
+        
+        // Загрузка записей
+        function loadAppointments() {
+            fetch('/api/admin/appointments')
+                .then(response => response.json())
+                .then(appointments => {
+                    const list = document.getElementById('appointmentsList');
+                    const statusFilter = document.getElementById('statusFilter').value;
+                    const dateFilter = document.getElementById('dateFilter').value;
+                    const barberFilter = document.getElementById('barberFilter').value;
+                    
+                    let filtered = appointments;
+                    
+                    if (statusFilter !== 'all') {
+                        filtered = filtered.filter(a => a.status === statusFilter);
+                    }
+                    
+                    if (dateFilter) {
+                        filtered = filtered.filter(a => a.date === dateFilter.split('-').reverse().join('.'));
+                    }
+                    
+                    if (barberFilter !== 'all') {
+                        filtered = filtered.filter(a => a.barber_id === parseInt(barberFilter));
+                    }
+                    
+                    if (filtered.length === 0) {
+                        list.innerHTML = '<p>Нет записей</p>';
+                        return;
+                    }
+                    
+                    list.innerHTML = filtered.map(apt => `
+                        <div class="appointment-card">
+                            <h3>${apt.client}</h3>
+                            <p><strong>Телефон:</strong> ${apt.phone}</p>
+                            <p><strong>Мастер:</strong> ${apt.barber}</p>
+                            <p><strong>Услуга:</strong> ${apt.service}</p>
+                            <p><strong>Дата:</strong> ${apt.date} в ${apt.time}</p>
+                            <p><strong>Стоимость:</strong> ${apt.price} ₽</p>
+                            <p><span class="status ${apt.status}">${getStatusText(apt.status)}</span></p>
+                            <div style="margin-top: 10px;">
+                                <select onchange="updateAppointmentStatus(${apt.id}, this.value)">
+                                    <option value="pending" ${apt.status === 'pending' ? 'selected' : ''}>Ожидает</option>
+                                    <option value="confirmed" ${apt.status === 'confirmed' ? 'selected' : ''}>Подтвердить</option>
+                                    <option value="completed" ${apt.status === 'completed' ? 'selected' : ''}>Выполнено</option>
+                                    <option value="cancelled" ${apt.status === 'cancelled' ? 'selected' : ''}>Отменить</option>
+                                </select>
+                            </div>
+                        </div>
+                    `).join('');
+                });
+        }
+        
+        function getStatusText(status) {
+            const statuses = {
+                'pending': 'Ожидает подтверждения',
+                'confirmed': 'Подтверждено',
+                'cancelled': 'Отменено',
+                'completed': 'Выполнено'
+            };
+            return statuses[status] || status;
+        }
+        
+        function updateAppointmentStatus(appointmentId, status) {
+            fetch('/api/admin/update-appointment-status', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({appointment_id: appointmentId, status: status})
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    loadAppointments();
+                }
+            });
+        }
+        
+        // Загрузка мастеров
+        function loadBarbers() {
+            fetch('/api/barbers')
+                .then(response => response.json())
+                .then(barbers => {
+                    const list = document.getElementById('barbersList');
+                    list.innerHTML = barbers.map(barber => `
+                        <div class="card">
+                            <h3>${barber.name}</h3>
+                            <p>${barber.description || ''}</p>
+                            <button onclick="toggleBarberStatus(${barber.id})">
+                                ${barber.is_active ? 'Деактивировать' : 'Активировать'}
+                            </button>
+                        </div>
+                    `).join('');
+                });
+        }
+        
+        function addBarber() {
+            const name = document.getElementById('barberName').value;
+            const photo = document.getElementById('barberPhoto').value;
+            const description = document.getElementById('barberDescription').value;
+            
+            if (!name) {
+                alert('Введите имя мастера');
+                return;
+            }
+            
+            fetch('/api/admin/add-barber', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({
+                    name: name,
+                    photo_url: photo,
+                    description: description
+                })
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    alert('Мастер добавлен');
+                    document.getElementById('barberName').value = '';
+                    document.getElementById('barberPhoto').value = '';
+                    document.getElementById('barberDescription').value = '';
+                    loadBarbers();
+                }
+            });
+        }
+        
+        // Загрузка услуг
+        function loadServices() {
+            fetch('/api/services')
+                .then(response => response.json())
+                .then(services => {
+                    const list = document.getElementById('servicesList');
+                    list.innerHTML = services.map(service => `
+                        <div class="card">
+                            <h3>${service.name}</h3>
+                            <p>Цена: ${service.price} ₽</p>
+                            <p>Длительность: ${service.duration} мин</p>
+                            <p>${service.description || ''}</p>
+                            <button onclick="toggleServiceStatus(${service.id})">
+                                ${service.is_active ? 'Деактивировать' : 'Активировать'}
+                            </button>
+                        </div>
+                    `).join('');
+                });
+        }
+        
+        function addService() {
+            const name = document.getElementById('serviceName').value;
+            const price = document.getElementById('servicePrice').value;
+            const duration = document.getElementById('serviceDuration').value;
+            const description = document.getElementById('serviceDescription').value;
+            
+            if (!name || !price || !duration) {
+                alert('Заполните все поля');
+                return;
+            }
+            
+            fetch('/api/admin/add-service', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({
+                    name: name,
+                    price: parseInt(price),
+                    duration: parseInt(duration),
+                    description: description
+                })
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    alert('Услуга добавлена');
+                    document.getElementById('serviceName').value = '';
+                    document.getElementById('servicePrice').value = '';
+                    document.getElementById('serviceDuration').value = '';
+                    document.getElementById('serviceDescription').value = '';
+                    loadServices();
+                }
+            });
+        }
+        
+        // Загрузка мастеров для расписания
+        function loadBarbersForSchedule() {
+            fetch('/api/barbers')
+                .then(response => response.json())
+                .then(barbers => {
+                    const select = document.getElementById('scheduleBarber');
+                    select.innerHTML = '<option value="">Выберите мастера</option>' + 
+                        barbers.map(b => `<option value="${b.id}">${b.name}</option>`).join('');
+                });
+        }
+        
+        function loadSchedule() {
+            const barberId = document.getElementById('scheduleBarber').value;
+            if (!barberId) return;
+            
+            fetch(`/api/barber-schedule/${barberId}`)
+                .then(response => response.json())
+                .then(schedule => {
+                    const days = ['Понедельник', 'Вторник', 'Среда', 'Четверг', 'Пятница', 'Суббота', 'Воскресенье'];
+                    const editor = document.getElementById('scheduleEditor');
+                    
+                    editor.innerHTML = `
+                        <div class="schedule-grid">
+                            ${days.map((day, index) => `
+                                <div class="schedule-item">
+                                    <h4>${day}</h4>
+                                    <label>
+                                        <input type="checkbox" id="working_${index}" ${schedule[index]?.is_working ? 'checked' : ''}>
+                                        Рабочий день
+                                    </label>
+                                    <input type="time" id="start_${index}" value="${schedule[index]?.start_time || '09:00'}">
+                                    <input type="time" id="end_${index}" value="${schedule[index]?.end_time || '20:00'}">
+                                </div>
+                            `).join('')}
+                        </div>
+                    `;
+                });
+        }
+        
+        function saveSchedule() {
+            const barberId = document.getElementById('scheduleBarber').value;
+            if (!barberId) return;
+            
+            const schedules = [];
+            for (let i = 0; i < 7; i++) {
+                const isWorking = document.getElementById(`working_${i}`).checked;
+                const startTime = document.getElementById(`start_${i}`).value;
+                const endTime = document.getElementById(`end_${i}`).value;
+                
+                schedules.push({
+                    day_of_week: i,
+                    is_working: isWorking,
+                    start_time: startTime,
+                    end_time: endTime
+                });
+            }
+            
+            fetch('/api/admin/update-schedule', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({
+                    barber_id: parseInt(barberId),
+                    schedules: schedules
+                })
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    alert('Расписание сохранено');
+                }
+            });
+        }
+        
+        // Статистика
+        function loadStats() {
+            fetch('/api/admin/stats')
+                .then(response => response.json())
+                .then(stats => {
+                    const content = document.getElementById('statsContent');
+                    content.innerHTML = `
+                        <div class="card">
+                            <h3>Общая статистика</h3>
+                            <p>Всего записей: ${stats.total_appointments}</p>
+                            <p>Записей на сегодня: ${stats.today_appointments}</p>
+                            <p>Записей на неделю: ${stats.week_appointments}</p>
+                            <p>Активных клиентов: ${stats.total_clients}</p>
+                            <p>Активных мастеров: ${stats.active_barbers}</p>
+                            <p>Активных услуг: ${stats.active_services}</p>
+                        </div>
+                        
+                        <div class="card" style="margin-top: 20px;">
+                            <h3>Выручка</h3>
+                            <p>За сегодня: ${stats.today_revenue} ₽</p>
+                            <p>За неделю: ${stats.week_revenue} ₽</p>
+                            <p>За месяц: ${stats.month_revenue} ₽</p>
+                        </div>
+                    `;
+                });
+        }
+        
+        // Инициализация
+        loadBarbersForSchedule();
+        loadAppointments();
+        
+        // Фильтры для записей
+        function filterAppointments() {
+            loadAppointments();
+        }
+    </script>
+    <script src="https://telegram.org/js/telegram-web-app.js"></script>
+</body>
+</html>

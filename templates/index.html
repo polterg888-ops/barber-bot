@@ -1,0 +1,889 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Запись на стрижку</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 600px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 20px;
+            padding: 30px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+        }
+        
+        h1 {
+            color: #333;
+            margin-bottom: 30px;
+            text-align: center;
+            font-size: 28px;
+        }
+        
+        .step {
+            display: none;
+        }
+        
+        .step.active {
+            display: block;
+        }
+        
+        .form-group {
+            margin-bottom: 20px;
+        }
+        
+        label {
+            display: block;
+            margin-bottom: 8px;
+            color: #555;
+            font-weight: 500;
+        }
+        
+        input, select, textarea {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #e0e0e0;
+            border-radius: 10px;
+            font-size: 16px;
+            transition: border-color 0.3s;
+        }
+        
+        input:focus, select:focus, textarea:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+        
+        button {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 15px 30px;
+            border-radius: 10px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            width: 100%;
+            transition: transform 0.3s, box-shadow 0.3s;
+        }
+        
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(102, 126, 234, 0.4);
+        }
+        
+        button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+        
+        .button-group {
+            display: flex;
+            gap: 10px;
+            margin-top: 20px;
+        }
+        
+        .button-group button {
+            flex: 1;
+        }
+        
+        .button-group button.secondary {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+        }
+        
+        .barber-card, .service-card {
+            border: 2px solid #e0e0e0;
+            border-radius: 10px;
+            padding: 15px;
+            margin-bottom: 10px;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        
+        .barber-card.selected, .service-card.selected {
+            border-color: #667eea;
+            background: #f8f9ff;
+            transform: scale(1.02);
+        }
+        
+        .barber-card h3, .service-card h3 {
+            color: #333;
+            margin-bottom: 5px;
+        }
+        
+        .barber-card p, .service-card p {
+            color: #666;
+            font-size: 14px;
+        }
+        
+        .service-price {
+            font-weight: bold;
+            color: #667eea;
+            font-size: 18px;
+            margin-top: 5px;
+        }
+        
+        .calendar {
+            display: grid;
+            grid-template-columns: repeat(7, 1fr);
+            gap: 5px;
+            margin-bottom: 20px;
+        }
+        
+        .calendar-header {
+            text-align: center;
+            font-weight: bold;
+            color: #555;
+            padding: 10px;
+        }
+        
+        .calendar-day {
+            aspect-ratio: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: #f5f5f5;
+            border-radius: 5px;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        
+        .calendar-day:hover {
+            background: #e0e0e0;
+        }
+        
+        .calendar-day.selected {
+            background: #667eea;
+            color: white;
+        }
+        
+        .calendar-day.disabled {
+            opacity: 0.3;
+            cursor: not-allowed;
+        }
+        
+        .time-slots {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(80px, 1fr));
+            gap: 10px;
+            margin-top: 20px;
+        }
+        
+        .time-slot {
+            text-align: center;
+            padding: 10px;
+            background: #f5f5f5;
+            border-radius: 5px;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        
+        .time-slot:hover {
+            background: #e0e0e0;
+        }
+        
+        .time-slot.selected {
+            background: #667eea;
+            color: white;
+        }
+        
+        .time-slot.disabled {
+            opacity: 0.3;
+            cursor: not-allowed;
+        }
+        
+        .confirmation-details {
+            background: #f8f9ff;
+            border-radius: 10px;
+            padding: 20px;
+            margin: 20px 0;
+        }
+        
+        .confirmation-details p {
+            margin: 10px 0;
+            color: #555;
+        }
+        
+        .confirmation-details strong {
+            color: #333;
+        }
+        
+        .nav-menu {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 30px;
+            background: #f5f5f5;
+            padding: 10px;
+            border-radius: 10px;
+        }
+        
+        .nav-menu button {
+            background: transparent;
+            color: #667eea;
+            border: none;
+            padding: 10px 20px;
+            font-weight: 500;
+            cursor: pointer;
+        }
+        
+        .nav-menu button.active {
+            background: #667eea;
+            color: white;
+            border-radius: 5px;
+        }
+        
+        .appointment-card {
+            border: 2px solid #e0e0e0;
+            border-radius: 10px;
+            padding: 15px;
+            margin-bottom: 10px;
+        }
+        
+        .appointment-card h3 {
+            color: #333;
+            margin-bottom: 5px;
+        }
+        
+        .appointment-card p {
+            color: #666;
+            margin: 3px 0;
+        }
+        
+        .status {
+            display: inline-block;
+            padding: 3px 8px;
+            border-radius: 3px;
+            font-size: 12px;
+            font-weight: bold;
+        }
+        
+        .status.pending {
+            background: #fff3cd;
+            color: #856404;
+        }
+        
+        .status.confirmed {
+            background: #d4edda;
+            color: #155724;
+        }
+        
+        .status.cancelled {
+            background: #f8d7da;
+            color: #721c24;
+        }
+        
+        .status.completed {
+            background: #cce5ff;
+            color: #004085;
+        }
+        
+        .cancel-btn {
+            background: #dc3545;
+            color: white;
+            border: none;
+            padding: 5px 10px;
+            border-radius: 3px;
+            cursor: pointer;
+            font-size: 12px;
+            margin-top: 10px;
+        }
+        
+        .cancel-btn:hover {
+            background: #c82333;
+        }
+        
+        .cancel-btn:disabled {
+            background: #6c757d;
+            cursor: not-allowed;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="nav-menu">
+            <button class="nav-btn active" onclick="showStep('booking')">Запись</button>
+            <button class="nav-btn" onclick="showStep('appointments')">Мои записи</button>
+        </div>
+        
+        <div id="bookingStep" class="step active">
+            <h1>Запись на стрижку</h1>
+            
+            <!-- Шаг 1: Регистрация -->
+            <div id="step1" class="step active">
+                <h2>Регистрация</h2>
+                <div class="form-group">
+                    <label>ФИО:</label>
+                    <input type="text" id="fullName" placeholder="Иванов Иван Иванович">
+                </div>
+                <div class="form-group">
+                    <label>Телефон:</label>
+                    <input type="tel" id="phone" placeholder="+7 (999) 123-45-67">
+                </div>
+                <div class="form-group">
+                    <label>Email:</label>
+                    <input type="email" id="email" placeholder="example@mail.com">
+                </div>
+                <button onclick="register()">Продолжить</button>
+            </div>
+            
+            <!-- Шаг 2: Выбор мастера -->
+            <div id="step2" class="step">
+                <h2>Выберите мастера</h2>
+                <div id="barbersList"></div>
+                <div class="button-group">
+                    <button class="secondary" onclick="prevStep(1)">Назад</button>
+                    <button onclick="nextToServices()" disabled id="nextToServicesBtn">Далее</button>
+                </div>
+            </div>
+            
+            <!-- Шаг 3: Выбор услуги -->
+            <div id="step3" class="step">
+                <h2>Выберите услугу</h2>
+                <div id="servicesList"></div>
+                <div class="button-group">
+                    <button class="secondary" onclick="prevStep(2)">Назад</button>
+                    <button onclick="nextToDate()" disabled id="nextToDateBtn">Далее</button>
+                </div>
+            </div>
+            
+            <!-- Шаг 4: Выбор даты и времени -->
+            <div id="step4" class="step">
+                <h2>Выберите дату и время</h2>
+                <div class="calendar" id="calendar"></div>
+                <div id="timeSlots" class="time-slots"></div>
+                <div class="button-group">
+                    <button class="secondary" onclick="prevStep(3)">Назад</button>
+                    <button onclick="nextToConfirmation()" disabled id="nextToConfirmationBtn">Далее</button>
+                </div>
+            </div>
+            
+            <!-- Шаг 5: Подтверждение -->
+            <div id="step5" class="step">
+                <h2>Подтверждение записи</h2>
+                <div id="confirmationDetails" class="confirmation-details"></div>
+                <div class="button-group">
+                    <button class="secondary" onclick="prevStep(4)">Назад</button>
+                    <button onclick="confirmAppointment()">Подтвердить запись</button>
+                </div>
+            </div>
+        </div>
+        
+        <div id="appointmentsStep" class="step">
+            <h1>Мои записи</h1>
+            <div id="appointmentsList"></div>
+        </div>
+    </div>
+
+    <script src="https://telegram.org/js/telegram-web-app.js"></script>
+    <script>
+        // Объявляем переменные
+        let tg = null;
+        let userData = null;
+        let availableTimes = [];
+        
+        // Инициализация после загрузки страницы
+        document.addEventListener('DOMContentLoaded', function() {
+            console.log("Страница загружена");
+            
+            // Проверяем Telegram WebApp
+            if (window.Telegram && window.Telegram.WebApp) {
+                tg = window.Telegram.WebApp;
+                tg.expand();
+                
+                userData = {
+                    telegram_id: tg.initDataUnsafe.user?.id,
+                    full_name: '',
+                    phone: '',
+                    email: '',
+                    barber_id: null,
+                    service_id: null,
+                    selected_date: null,
+                    selected_time: null
+                };
+                
+                console.log("Telegram WebApp инициализирован");
+                console.log("Telegram ID:", userData.telegram_id);
+                
+                if (!userData.telegram_id) {
+                    console.warn('Telegram ID не получен');
+                }
+            } else {
+                console.error("Telegram WebApp не найден!");
+                // Для тестирования в браузере
+                tg = { expand: function() {} };
+                userData = {
+                    telegram_id: 123456789, // Тестовый ID
+                    full_name: '',
+                    phone: '',
+                    email: '',
+                    barber_id: null,
+                    service_id: null,
+                    selected_date: null,
+                    selected_time: null
+                };
+                alert('Приложение запущено в режиме тестирования (не через Telegram)');
+            }
+        });
+        
+        function showStep(step) {
+            if (step === 'booking') {
+                document.getElementById('bookingStep').classList.add('active');
+                document.getElementById('appointmentsStep').classList.remove('active');
+                document.querySelectorAll('.nav-btn')[0].classList.add('active');
+                document.querySelectorAll('.nav-btn')[1].classList.remove('active');
+            } else {
+                document.getElementById('bookingStep').classList.remove('active');
+                document.getElementById('appointmentsStep').classList.add('active');
+                document.querySelectorAll('.nav-btn')[0].classList.remove('active');
+                document.querySelectorAll('.nav-btn')[1].classList.add('active');
+                loadUserAppointments();
+            }
+        }
+        
+        function register() {
+            console.log("Функция register вызвана");
+            
+            // Проверяем, инициализирован ли userData
+            if (!userData) {
+                alert('Ошибка инициализации. Перезагрузите страницу.');
+                return;
+            }
+            
+            // Получаем значения из полей ввода
+            let fullName = document.getElementById('fullName').value.trim();
+            let phone = document.getElementById('phone').value.trim();
+            let email = document.getElementById('email').value.trim();
+            
+            console.log("Данные формы:", {fullName, phone, email});
+            
+            // Проверяем, что поля не пустые
+            if (!fullName || !phone || !email) {
+                alert('Пожалуйста, заполните все поля');
+                return;
+            }
+            
+            // Проверяем Telegram ID
+            if (!userData.telegram_id) {
+                alert('Ошибка: не удалось получить Telegram ID. Пожалуйста, откройте приложение через Telegram.');
+                return;
+            }
+            
+            // Сохраняем в userData
+            userData.full_name = fullName;
+            userData.phone = phone;
+            userData.email = email;
+            
+            console.log("Отправляем данные на регистрацию:", userData);
+            
+            // Отправляем запрос на сервер
+            fetch('/api/register', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({
+                    telegram_id: userData.telegram_id,
+                    full_name: userData.full_name,
+                    phone: userData.phone,
+                    email: userData.email
+                })
+            })
+            .then(response => {
+                console.log("Статус ответа:", response.status);
+                if (!response.ok) {
+                    throw new Error('Ошибка сервера: ' + response.status);
+                }
+                return response.json();
+            })
+            .then(data => {
+                console.log("Ответ от сервера:", data);
+                if (data.success) {
+                    userData.user_id = data.user_id;
+                    alert('Регистрация успешна!');
+                    loadBarbers();
+                    showStep2();
+                } else {
+                    alert('Ошибка при регистрации: ' + (data.error || 'Неизвестная ошибка'));
+                }
+            })
+            .catch(error => {
+                console.error("Ошибка при отправке запроса:", error);
+                alert('Ошибка соединения с сервером. Проверьте, запущен ли бот и ngrok.');
+            });
+        }
+        
+        function loadBarbers() {
+            fetch('/api/barbers')
+                .then(response => response.json())
+                .then(barbers => {
+                    console.log("Загружены мастера:", barbers);
+                    const list = document.getElementById('barbersList');
+                    list.innerHTML = '';
+                    
+                    if (barbers.length === 0) {
+                        list.innerHTML = '<p>Нет доступных мастеров</p>';
+                        return;
+                    }
+                    
+                    barbers.forEach(barber => {
+                        const div = document.createElement('div');
+                        div.className = 'barber-card';
+                        div.onclick = function() { selectBarber(barber.id); };
+                        div.innerHTML = `
+                            <h3>${barber.name}</h3>
+                            <p>${barber.description || ''}</p>
+                        `;
+                        list.appendChild(div);
+                    });
+                })
+                .catch(error => {
+                    console.error("Ошибка загрузки мастеров:", error);
+                    alert('Не удалось загрузить список мастеров');
+                });
+        }
+        
+        function selectBarber(barberId) {
+            userData.barber_id = barberId;
+            document.querySelectorAll('.barber-card').forEach(card => {
+                card.classList.remove('selected');
+            });
+            event.currentTarget.classList.add('selected');
+            document.getElementById('nextToServicesBtn').disabled = false;
+        }
+        
+        function nextToServices() {
+            loadServices();
+            showStep3();
+        }
+        
+        function loadServices() {
+            fetch('/api/services')
+                .then(response => response.json())
+                .then(services => {
+                    console.log("Загружены услуги:", services);
+                    const list = document.getElementById('servicesList');
+                    list.innerHTML = '';
+                    
+                    if (services.length === 0) {
+                        list.innerHTML = '<p>Нет доступных услуг</p>';
+                        return;
+                    }
+                    
+                    services.forEach(service => {
+                        const div = document.createElement('div');
+                        div.className = 'service-card';
+                        div.onclick = function() { selectService(service.id); };
+                        div.innerHTML = `
+                            <h3>${service.name}</h3>
+                            <p>${service.description || ''}</p>
+                            <div class="service-price">${service.price} ₽</div>
+                        `;
+                        list.appendChild(div);
+                    });
+                })
+                .catch(error => {
+                    console.error("Ошибка загрузки услуг:", error);
+                    alert('Не удалось загрузить список услуг');
+                });
+        }
+        
+        function selectService(serviceId) {
+            userData.service_id = serviceId;
+            document.querySelectorAll('.service-card').forEach(card => {
+                card.classList.remove('selected');
+            });
+            event.currentTarget.classList.add('selected');
+            document.getElementById('nextToDateBtn').disabled = false;
+        }
+        
+        function nextToDate() {
+            loadCalendar();
+            showStep4();
+        }
+        
+        function loadCalendar() {
+            const calendar = document.getElementById('calendar');
+            const today = new Date();
+            const maxDate = new Date();
+            maxDate.setMonth(maxDate.getMonth() + 2);
+            
+            // Заголовки дней недели
+            const days = ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс'];
+            calendar.innerHTML = days.map(day => 
+                `<div class="calendar-header">${day}</div>`
+            ).join('');
+            
+            // Получаем первый день месяца
+            const firstDay = new Date(today.getFullYear(), today.getMonth(), 1);
+            const startDay = firstDay.getDay() || 7;
+            
+            // Добавляем пустые ячейки
+            for (let i = 1; i < startDay; i++) {
+                calendar.innerHTML += '<div class="calendar-day disabled"></div>';
+            }
+            
+            // Добавляем дни месяца
+            const lastDay = new Date(today.getFullYear(), today.getMonth() + 1, 0).getDate();
+            for (let i = 1; i <= lastDay; i++) {
+                const date = new Date(today.getFullYear(), today.getMonth(), i);
+                const isAvailable = date >= today && date <= maxDate;
+                
+                const dayDiv = document.createElement('div');
+                dayDiv.className = `calendar-day ${isAvailable ? '' : 'disabled'}`;
+                dayDiv.textContent = i;
+                if (isAvailable) {
+                    dayDiv.onclick = function() { selectDate(date); };
+                }
+                calendar.appendChild(dayDiv);
+            }
+        }
+        
+        function selectDate(date) {
+            userData.selected_date = date.toISOString().split('T')[0];
+            document.querySelectorAll('.calendar-day').forEach(day => {
+                day.classList.remove('selected');
+            });
+            event.currentTarget.classList.add('selected');
+            
+            loadAvailableTimes();
+        }
+        
+        function loadAvailableTimes() {
+            fetch('/api/available-times', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({
+                    barber_id: userData.barber_id,
+                    date: userData.selected_date
+                })
+            })
+            .then(response => response.json())
+            .then(times => {
+                console.log("Доступное время:", times);
+                availableTimes = times;
+                displayTimeSlots();
+            })
+            .catch(error => {
+                console.error("Ошибка загрузки времени:", error);
+            });
+        }
+        
+        function displayTimeSlots() {
+            const container = document.getElementById('timeSlots');
+            container.innerHTML = '';
+            
+            if (availableTimes.length === 0) {
+                container.innerHTML = '<p>Нет свободного времени на эту дату</p>';
+                return;
+            }
+            
+            availableTimes.forEach(time => {
+                const timeDiv = document.createElement('div');
+                timeDiv.className = 'time-slot';
+                timeDiv.textContent = time;
+                timeDiv.onclick = function() { selectTime(time); };
+                container.appendChild(timeDiv);
+            });
+        }
+        
+        function selectTime(time) {
+            userData.selected_time = time;
+            document.querySelectorAll('.time-slot').forEach(slot => {
+                slot.classList.remove('selected');
+            });
+            event.currentTarget.classList.add('selected');
+            document.getElementById('nextToConfirmationBtn').disabled = false;
+        }
+        
+        function nextToConfirmation() {
+            displayConfirmation();
+            showStep5();
+        }
+        
+        function displayConfirmation() {
+            const details = document.getElementById('confirmationDetails');
+            details.innerHTML = `
+                <p><strong>ФИО:</strong> ${userData.full_name}</p>
+                <p><strong>Телефон:</strong> ${userData.phone}</p>
+                <p><strong>Email:</strong> ${userData.email}</p>
+                <p><strong>Мастер:</strong> ${getSelectedBarberName()}</p>
+                <p><strong>Услуга:</strong> ${getSelectedServiceName()}</p>
+                <p><strong>Дата:</strong> ${formatDate(userData.selected_date)}</p>
+                <p><strong>Время:</strong> ${userData.selected_time}</p>
+            `;
+        }
+        
+        function getSelectedBarberName() {
+            const barberCard = document.querySelector('.barber-card.selected h3');
+            return barberCard ? barberCard.textContent : 'Не выбрано';
+        }
+        
+        function getSelectedServiceName() {
+            const serviceCard = document.querySelector('.service-card.selected h3');
+            return serviceCard ? serviceCard.textContent : 'Не выбрано';
+        }
+        
+        function formatDate(dateStr) {
+            if (!dateStr) return 'Не выбрана';
+            const [year, month, day] = dateStr.split('-');
+            return `${day}.${month}.${year}`;
+        }
+        
+        function confirmAppointment() {
+            fetch('/api/create-appointment', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({
+                    telegram_id: userData.telegram_id,
+                    barber_id: userData.barber_id,
+                    service_id: userData.service_id,
+                    date: userData.selected_date,
+                    time: userData.selected_time
+                })
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    alert('Запись успешно создана!');
+                    // Возвращаемся на первый шаг
+                    showStep1();
+                } else {
+                    alert('Ошибка при создании записи: ' + (data.error || 'Неизвестная ошибка'));
+                }
+            })
+            .catch(error => {
+                console.error("Ошибка:", error);
+                alert('Ошибка при создании записи');
+            });
+        }
+        
+        function loadUserAppointments() {
+            if (!userData || !userData.telegram_id) {
+                document.getElementById('appointmentsList').innerHTML = '<p>Ошибка: не удалось получить Telegram ID</p>';
+                return;
+            }
+            
+            fetch('/api/user-appointments', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({
+                    telegram_id: userData.telegram_id
+                })
+            })
+            .then(response => response.json())
+            .then(appointments => {
+                const list = document.getElementById('appointmentsList');
+                if (appointments.length === 0) {
+                    list.innerHTML = '<p>У вас пока нет записей</p>';
+                    return;
+                }
+                
+                list.innerHTML = appointments.map(apt => `
+                    <div class="appointment-card">
+                        <h3>${apt.service}</h3>
+                        <p><strong>Мастер:</strong> ${apt.barber}</p>
+                        <p><strong>Дата:</strong> ${apt.date} в ${apt.time}</p>
+                        <p><strong>Стоимость:</strong> ${apt.price} ₽</p>
+                        <p><span class="status ${apt.status}">${getStatusText(apt.status)}</span></p>
+                        ${apt.status !== 'cancelled' && apt.status !== 'completed' ? 
+                            `<button class="cancel-btn" onclick="cancelAppointment(${apt.id})">Отменить запись</button>` : ''}
+                    </div>
+                `).join('');
+            })
+            .catch(error => {
+                console.error("Ошибка загрузки записей:", error);
+                document.getElementById('appointmentsList').innerHTML = '<p>Ошибка при загрузке записей</p>';
+            });
+        }
+        
+        function getStatusText(status) {
+            const statuses = {
+                'pending': 'Ожидает подтверждения',
+                'confirmed': 'Подтверждено',
+                'cancelled': 'Отменено',
+                'completed': 'Выполнено'
+            };
+            return statuses[status] || status;
+        }
+        
+        function cancelAppointment(appointmentId) {
+            if (confirm('Вы уверены, что хотите отменить запись?')) {
+                fetch('/api/cancel-appointment', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({appointment_id: appointmentId})
+                })
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success) {
+                        alert('Запись отменена');
+                        loadUserAppointments();
+                    } else {
+                        alert('Ошибка при отмене записи');
+                    }
+                });
+            }
+        }
+        
+        function showStep1() {
+            document.getElementById('step1').classList.add('active');
+            document.getElementById('step2').classList.remove('active');
+            document.getElementById('step3').classList.remove('active');
+            document.getElementById('step4').classList.remove('active');
+            document.getElementById('step5').classList.remove('active');
+        }
+        
+        function showStep2() {
+            document.getElementById('step1').classList.remove('active');
+            document.getElementById('step2').classList.add('active');
+            document.getElementById('step3').classList.remove('active');
+            document.getElementById('step4').classList.remove('active');
+            document.getElementById('step5').classList.remove('active');
+        }
+        
+        function showStep3() {
+            document.getElementById('step1').classList.remove('active');
+            document.getElementById('step2').classList.remove('active');
+            document.getElementById('step3').classList.add('active');
+            document.getElementById('step4').classList.remove('active');
+            document.getElementById('step5').classList.remove('active');
+        }
+        
+        function showStep4() {
+            document.getElementById('step1').classList.remove('active');
+            document.getElementById('step2').classList.remove('active');
+            document.getElementById('step3').classList.remove('active');
+            document.getElementById('step4').classList.add('active');
+            document.getElementById('step5').classList.remove('active');
+        }
+        
+        function showStep5() {
+            document.getElementById('step1').classList.remove('active');
+            document.getElementById('step2').classList.remove('active');
+            document.getElementById('step3').classList.remove('active');
+            document.getElementById('step4').classList.remove('active');
+            document.getElementById('step5').classList.add('active');
+        }
+        
+        function prevStep(step) {
+            for (let i = 1; i <= 5; i++) {
+                document.getElementById(`step${i}`).classList.remove('active');
+            }
+            document.getElementById(`step${step}`).classList.add('active');
+        }
+    </script>
+</body>
+</html>
